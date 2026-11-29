@@ -143,8 +143,11 @@ a { color: var(--accent); }
   0% { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 55%, transparent); }
   75%, 100% { box-shadow: 0 0 0 12px color-mix(in srgb, currentColor 0%, transparent); }
 }
-.now__title { margin-top: 6px; font-size: 18px; font-weight: 700; overflow-wrap: anywhere; }
-.now__until { margin-top: 2px; font-size: 14.5px; opacity: .92; }
+.now__cat { margin-top: 12px; font-size: 14.5px; font-weight: 700; opacity: .9; }
+.now__cat + .now__status { margin-top: 2px; }
+.now__status.is-long { font-size: 24px; }
+.now__status { overflow-wrap: anywhere; }
+.now__until { margin-top: 4px; font-size: 14.5px; opacity: .92; }
 .now__also { margin-top: 6px; font-size: 13px; opacity: .85; }
 .now__next {
   display: grid; gap: 1px; width: 100%; margin-top: 14px; padding: 12px 0 0;

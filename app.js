@@ -514,9 +514,12 @@
       h('span', { class: 'now__label' }, '現在'),
       h('span', { class: 'now__time num', id: 'nowClock' }, pad(p.h) + ':' + pad(p.mi), h('span', { class: 'sec' }, ':' + pad(p.s))),
       h('span', { class: 'now__tz' }, tzName())));
-    el.append(h('div', { class: 'now__status' }, h('span', { class: 'dot', 'aria-hidden': 'true' }), cur ? iconName(cat) : '目前沒有安排'));
+    // 有打標題時，大字顯示「在做什麼」，類別改成上面的小字
+    const headline = cur ? (cur.ev.title || iconName(cat)) : '目前沒有安排';
+    if (cur && cur.ev.title) el.append(h('div', { class: 'now__cat' }, iconName(cat)));
+    el.append(h('div', { class: 'now__status' + (headline.length > 10 ? ' is-long' : '') },
+      h('span', { class: 'dot', 'aria-hidden': 'true' }), headline));
     if (cur) {
-      if (cur.ev.title) el.append(h('div', { class: 'now__title' }, cur.ev.title));
       el.append(h('div', { class: 'now__until', id: 'nowUntil' }, untilText(cur, t)));
       if (sum.current.length > 1) {
         el.append(h('div', { class: 'now__also' }, '同時：' + sum.current.slice(1, 3)
