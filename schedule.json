@@ -1,7 +1,7 @@
 {
  "version": 1,
- "rev": 55,
- "updatedAt": "2026-11-29T16:17:48+08:00",
+ "rev": 56,
+ "updatedAt": "2026-11-29T16:17:51+08:00",
  "meta": {"title":"","notice":"","timeZone":"Asia/Taipei","weekStart":0},
  "categories": [
   {"id":"free","name":"可預約","icon":"🟢","color":"#1FA463","bookable":true},
@@ -30,6 +30,7 @@
   {"id":"emx1kfpjowlde4","title":"睡覺","cat":"rest","allDay":false,"start":"2026-12-05T03:00:00","end":"2026-12-05T10:00:00"},
   {"id":"emx1kgqtfkp8b0","title":"起床/吃飯","cat":"other","allDay":false,"start":"2026-12-05T10:00:00","end":"2026-12-05T12:00:00"},
   {"id":"emx1kezik3g99y","title":"應該還醒著，可以預約","cat":"other","allDay":false,"start":"2026-12-06T01:00:00","end":"2026-12-06T03:00:00"},
-  {"id":"emx1kg9gjz42r5","title":"睡覺","cat":"rest","allDay":false,"start":"2026-12-06T03:00:00","end":"2026-12-06T10:00:00"}
+  {"id":"emx1kg9gjz42r5","title":"睡覺","cat":"rest","allDay":false,"start":"2026-12-06T03:00:00","end":"2026-12-06T10:00:00"},
+  {"id":"emx1kgtl7aervp","title":"起床/吃飯","cat":"other","allDay":false,"start":"2026-12-06T10:00:00","end":"2026-12-06T12:00:00"}
  ]
 }
