@@ -407,6 +407,43 @@
     return [{ t: 'put', ev: head }];
   }
 
+  /**
+   * 一次刪除多個「出現」：一般事件整個刪掉；重複事件只把選到的那幾天加進例外日期
+   *   occs = [{ id, date }]（date 是重複事件那一次的日期，一般事件為 null）
+   */
+  function planDeleteMany(events, occs) {
+    var byId = {}, groups = {}, order = [];
+    events.forEach(function (e) { byId[e.id] = e; });
+    (occs || []).forEach(function (o) {
+      if (!groups[o.id]) { groups[o.id] = []; order.push(o.id); }
+      if (o.date) groups[o.id].push(o.date);
+    });
+    var ops = [];
+    order.forEach(function (id) {
+      var ev = byId[id];
+      if (!ev) return;
+      if (!ev.repeat || !groups[id].length) { ops.push({ t: 'del', id: id }); return; }
+      var x = clone(ev);
+      x.ex = uniq((ev.ex || []).concat(groups[id])).sort();
+      ops.push({ t: 'put', ev: x });
+    });
+    return ops;
+  }
+
+  /** 算出「復原」用的反向變更（base 是套用 ops 之前的資料） */
+  function inverseOps(base, ops) {
+    var byId = {}, inv = [];
+    base.events.forEach(function (e) { byId[e.id] = e; });
+    (ops || []).forEach(function (op) {
+      if (op.t === 'put' && op.ev) inv.unshift(byId[op.ev.id] ? { t: 'put', ev: clone(byId[op.ev.id]) } : { t: 'del', id: op.ev.id });
+      else if (op.t === 'del') { if (byId[op.id]) inv.unshift({ t: 'put', ev: clone(byId[op.id]) }); }
+      else if (op.t === 'meta') inv.unshift({ t: 'meta', meta: clone(base.meta) });
+      else if (op.t === 'cats') inv.unshift({ t: 'cats', cats: clone(base.categories) });
+      else if (op.t === 'all') inv.unshift({ t: 'all', data: clone(base) });
+    });
+    return inv;
+  }
+
   // ---------- 文字 ----------
   function fmtDuration(sec, withSeconds) {
     sec = Math.max(0, Math.round(sec));
@@ -505,7 +542,7 @@
     nowIn: nowIn, validTimeZone: validTimeZone, tzOffsetLabel: tzOffsetLabel,
     span: span, setSpan: setSpan, expand: expand, nowSummary: nowSummary, columns: columns,
     cleanEvent: cleanEvent, cleanRepeat: cleanRepeat, normalize: normalize, serialize: serialize,
-    applyOps: applyOps, planEdit: planEdit, planDelete: planDelete,
+    applyOps: applyOps, planEdit: planEdit, planDelete: planDelete, planDeleteMany: planDeleteMany, inverseOps: inverseOps,
     fmtDuration: fmtDuration, fmtMD: fmtMD, fmtLongDate: fmtLongDate, hasSec: hasSec,
     describeRepeat: describeRepeat, commitMessage: commitMessage, newId: newId,
     utf8ToBase64: utf8ToBase64, base64ToUtf8: base64ToUtf8, textOn: textOn

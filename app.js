@@ -46,7 +46,8 @@
     sync: 'saved', syncMsg: '', saving: false, saveAgain: false, saveTimer: 0,
     loadError: '', loadedAt: 0, fetchSeq: 0, dataVersion: 0,
     needScroll: true, today: null, sum: null, sumAt: 0, nowBoundary: Infinity,
-    tl: null, firstTarget: null, dragJustEnded: false, toastTimer: 0, pollTimer: 0
+    tl: null, firstTarget: null, dragJustEnded: false, toastTimer: 0, pollTimer: 0,
+    mode: null, sel: new Map(), clip: null, toastAction: false
   };
 
   // ================= DOM 小工具 =================
@@ -95,13 +96,21 @@
     frag.append(text.slice(last));
     return frag;
   }
-  function toast(msg, isErr) {
+  function toast(msg, isErr, action) {
     const t = $('#toast');
-    t.textContent = msg;
+    t.textContent = '';
+    t.append(h('span', null, msg));
+    if (action) {
+      t.append(h('button', { type: 'button', class: 'toast__btn', onclick: () => {
+        t.classList.remove('is-on'); S.toastAction = false; action.run();
+      } }, action.label));
+    }
+    S.toastAction = !!action;
     t.classList.toggle('is-err', !!isErr);
+    t.classList.toggle('has-action', !!action);
     t.classList.add('is-on');
     clearTimeout(S.toastTimer);
-    S.toastTimer = setTimeout(() => t.classList.remove('is-on'), isErr ? 6500 : 2800);
+    S.toastTimer = setTimeout(() => { t.classList.remove('is-on'); S.toastAction = false; }, action ? 8000 : isErr ? 6500 : 2800);
   }
 
   // ================= 時間與文字 =================
@@ -338,6 +347,7 @@
       }
     }
     S.ops = []; persistOps();
+    S.mode = null; S.sel.clear();
     store.del(KEY_TOKEN);
     clearTimeout(S.saveTimer);
     S.token = ''; S.owner = false; S.sha = null;
@@ -349,15 +359,17 @@
 
   // ----- 儲存 -----
   function setSync(state, msg) { S.sync = state; S.syncMsg = msg || ''; renderTop(); }
-  function commit(ops, msg) {
+  function commit(ops, msg, opts) {
     if (!ops || !ops.length) return;
+    const inv = opts && opts.undo && S.data ? C.inverseOps(S.data, ops) : null;
     S.ops.push(...ops);
     persistOps();
     S.data = C.applyOps(S.remote, S.ops);
     render();
     setSync('pending');
     scheduleSave(1200);
-    toast((msg || '已更新') + '，正在儲存到 GitHub…');
+    if (inv) toast(msg || '已更新', false, { label: '復原', run: () => commit(inv, '已復原') });
+    else toast((msg || '已更新') + '，正在儲存到 GitHub…');
   }
   function scheduleSave(ms) { clearTimeout(S.saveTimer); S.saveTimer = setTimeout(saveNow, ms == null ? 1200 : ms); }
 
@@ -407,7 +419,7 @@
       }
       setSync(S.ops.length ? 'pending' : 'saved');
       renderFoot();
-      if (!S.ops.length) toast('已儲存，其他人大約 1 分鐘內就會看到');
+      if (!S.ops.length && !S.toastAction) toast('已儲存，其他人大約 1 分鐘內就會看到');
     } catch (e) {
       setSync('error', e.message);
       toast(e.message, true);
@@ -438,6 +450,9 @@
     if (S.needScroll) { S.needScroll = false; autoScroll(level); }
   }
   function renderView() {
+    if (!S.owner) { S.mode = null; S.sel.clear(); }
+    document.body.classList.toggle('is-mode-del', S.mode === 'delete');
+    document.body.classList.toggle('is-mode-paste', S.mode === 'paste');
     const r = parseRoute();
     const key = location.hash || '#';
     const old = $('.tl-scroll');
@@ -652,7 +667,11 @@
       h('span', { class: 'bar__spacer' }),
       h('a', { class: 'btn', href: todayHref, 'data-nav': 'today', onclick: e => { e.preventDefault(); go(todayHref, true); } }, todayText),
       h('label', { class: 'jump' }, h('span', { class: 'sr' }, '跳到日期'), jump),
-      S.owner ? h('button', { type: 'button', class: 'btn btn--primary', onclick: () => openEditor({ preset: presetFor(r) }) }, '＋ 新增') : null]);
+      S.owner ? h('button', { type: 'button', class: 'btn btn--primary', onclick: () => openEditor({ preset: presetFor(r) }) }, '＋ 新增') : null,
+      S.owner ? h('button', {
+        type: 'button', class: 'btn' + (S.mode === 'delete' ? ' btn--danger' : ''), 'aria-pressed': S.mode === 'delete' ? 'true' : 'false',
+        onclick: () => setMode(S.mode === 'delete' ? null : 'delete')
+      }, S.mode === 'delete' ? '結束選取' : '選取刪除') : null]);
   }
 
   function presetFor(r) {
@@ -686,6 +705,8 @@
     }
     const t = now(), today = C.dayOf(t);
     const freeCat = S.data.categories.find(c => c.bookable);
+    const banner = modeBanner(true);
+    if (banner) view.append(banner);
     const grid = h('div', { class: 'month' });
     const head = h('div', { class: 'wk', 'aria-hidden': 'true' });
     for (let i = 0; i < 7; i++) {
@@ -701,8 +722,8 @@
         const hasFree = !!freeCat && list.some(o => o.e > t && catOf(o.ev.cat).bookable);
         const cell = h('a', {
           class: 'mc' + (p.mo !== mo ? ' is-other' : '') + (d === today ? ' is-today' : '') + (d < today ? ' is-past' : '') +
-            (p.wd === 0 ? ' is-sun' : p.wd === 6 ? ' is-sat' : ''),
-          href: hrefFor('day', ds),
+            (p.wd === 0 ? ' is-sun' : p.wd === 6 ? ' is-sat' : '') + (list.some(o => S.sel.has(o.key)) ? ' has-sel' : ''),
+          href: hrefFor('day', ds), 'data-day': d, draggable: 'false',
           'aria-label': p.mo + ' 月 ' + p.d + ' 日 星期' + C.WEEKDAYS[p.wd] + '，' +
             (list.length ? list.length + ' 個安排' : '沒有安排') + (hasFree ? '，有可預約時段' : '')
         });
@@ -724,7 +745,7 @@
           picked.sort((a, b) => ((b.ev.allDay ? 1 : 0) - (a.ev.allDay ? 1 : 0)) || (a.s - b.s));
           picked.forEach(o => {
             const cat = catOf(o.ev.cat), cont = o.s < ds;
-            cell.append(h('span', { class: 'chip' + (o === third ? ' is-3' : ''), style: { '--c': cat.color } },
+            cell.append(h('span', { class: 'chip' + (o === third ? ' is-3' : '') + (S.sel.has(o.key) ? ' is-sel' : ''), style: { '--c': cat.color } },
               !o.ev.allDay && !cont ? h('span', { class: 'chip__tm' }, tm(o.s)) : null,
               (cont && !o.ev.allDay ? '↳ ' : '') + (cat.icon ? cat.icon + ' ' : '') + labelOf(o.ev)));
           });
@@ -736,6 +757,7 @@
       grid.append(wk);
     }
     view.append(grid);
+    if (S.owner) bindMonth(grid);
   }
 
   // ----- 時間軸：一天（每小時）→ 一小時（每分鐘）→ 一分鐘（每秒） -----
@@ -756,8 +778,11 @@
     const allDay = occ.filter(covers), timed = occ.filter(o => !covers(o));
     const nowT = now();
 
+    const banner = modeBanner(false);
+    if (banner) view.append(banner);
     let hint = '';
-    if (S.owner) {
+    if (S.mode) hint = '';
+    else if (S.owner) {
       if (!timed.length) hint = finePointer() ? '點任何一格就能新增安排，也可以按住滑鼠往下拖曳，選一段時間。' : '點任何一格就能新增安排。';
     } else {
       const empty = !occ.length ? (level === 'day' ? '這天還沒有安排。' : '這段時間沒有安排。') : '';
@@ -765,14 +790,21 @@
     }
     if (hint) view.append(h('p', { class: 'hint' }, hint));
 
-    if (allDay.length || (S.owner && level === 'day')) {
+    if (allDay.length || (S.owner && level === 'day' && !S.mode)) {
       const band = h('div', { class: 'band' }, h('span', { class: 'band__label' }, { day: '整天', hour: '這整個小時', minute: '這一整分鐘' }[level]));
       for (const o of allDay) {
         const cat = catOf(o.ev.cat);
-        band.append(h('button', { type: 'button', class: 'chip', style: { '--c': cat.color }, onclick: () => openOcc(o) },
+        band.append(h('button', {
+          type: 'button', class: 'chip' + (S.sel.has(o.key) ? ' is-sel' : ''), style: { '--c': cat.color },
+          onclick: () => {
+            if (S.mode === 'delete') toggleSel([o]);
+            else if (S.mode === 'paste') { if (S.clip.allDay) pasteAt(t0); else toast('請點時間軸上的時間來貼上'); }
+            else openOcc(o);
+          }
+        },
           iconName(cat) + (o.ev.title ? '：' + o.ev.title : '') + (o.ev.allDay ? '' : '（' + blockTime(o, t0, t1) + '）')));
       }
-      if (S.owner && level === 'day') {
+      if (S.owner && level === 'day' && !S.mode) {
         band.append(h('button', { type: 'button', class: 'btn btn--small', onclick: () => openEditor({ preset: { s: t0, e: t0 + DAY, allDay: true } }) }, '＋ 整天的安排'));
       }
       view.append(band);
@@ -801,13 +833,19 @@
       const time = blockTime(it.o, t0, t1);
       layer.append(h('button', {
         type: 'button',
-        class: 'blk' + (hh < 42 ? ' is-short' : '') + (it.o.s < t0 ? ' cont-top' : '') + (it.o.e > t1 ? ' cont-bot' : ''),
+        class: 'blk' + (hh < 42 ? ' is-short' : '') + (it.o.s < t0 ? ' cont-top' : '') + (it.o.e > t1 ? ' cont-bot' : '') + (S.sel.has(it.o.key) ? ' is-sel' : ''),
         style: {
           top: top + 'px', height: (hh - 2) + 'px', '--c': cat.color,
           left: 'calc(' + (it.col / it.cols * 100).toFixed(4) + '% + 3px)', width: 'calc(' + (100 / it.cols).toFixed(4) + '% - 6px)'
         },
         'aria-label': time + '，' + iconName(cat) + (it.o.ev.title ? '，' + it.o.ev.title : ''),
-        onclick: e => { e.stopPropagation(); openOcc(it.o); }
+        onclick: e => {
+          e.stopPropagation();
+          if (S.dragJustEnded) { S.dragJustEnded = false; return; }
+          if (S.mode === 'delete') toggleSel([it.o]);
+          else if (S.mode === 'paste' && S.laneAt) pasteAt(S.laneAt(e));
+          else openOcc(it.o);
+        }
       }, h('span', { class: 'blk__t' }, (cat.icon ? cat.icon + ' ' : '') + labelOf(it.o.ev)), h('span', { class: 'blk__time' }, time)));
     }
     lane.append(layer);
@@ -826,49 +864,211 @@
 
   function bindLane(lane, L, t0, pps) {
     const tAt = y => t0 + Math.max(0, Math.min(L.span, y / pps));
+    const yOf = e => e.clientY - lane.getBoundingClientRect().top;
+    const snapDown = t => t0 + Math.max(0, Math.min(L.span - L.snap, Math.floor((t - t0) / L.snap) * L.snap));
+    S.laneAt = e => snapDown(tAt(yOf(e)));   // 滑鼠／手指所在的時間（貼上用）
     lane.addEventListener('click', e => {
       if (S.dragJustEnded) { S.dragJustEnded = false; return; }
       if (e.target.closest('.blk')) return;
-      const y = e.clientY - lane.getBoundingClientRect().top;
-      const ts = t0 + Math.min(L.rows - 1, Math.max(0, Math.floor(y / L.rowH))) * L.unit;
+      if (S.mode === 'paste') { pasteAt(S.laneAt(e)); return; }
+      if (S.mode === 'delete') return;
+      const ts = t0 + Math.min(L.rows - 1, Math.max(0, Math.floor(yOf(e) / L.rowH))) * L.unit;
       if (S.owner) openEditor({ preset: { s: ts, e: ts + L.def } });
       else if (L.child) go(hrefFor(L.child, ts));
     });
     if (!S.owner) return;
+
+    // 貼上模式：滑鼠移動時先預覽會貼在哪裡
+    let ghost = null;
+    const clearGhost = () => { if (ghost) { ghost.remove(); ghost = null; } };
+    lane.addEventListener('pointermove', e => {
+      if (S.mode !== 'paste' || !S.clip || e.pointerType !== 'mouse') { clearGhost(); return; }
+      const c = S.clip, s = c.allDay ? t0 : S.laneAt(e), dur = c.allDay ? L.span : c.dur;
+      if (!ghost) { ghost = h('div', { class: 'ghost', style: { '--c': catOf(c.cat).color } }); lane.append(ghost); }
+      const ws = L.unit < MIN || C.hasSec(s) || C.hasSec(s + dur);
+      ghost.style.top = ((s - t0) * pps) + 'px';
+      ghost.style.height = Math.max(20, Math.min(dur, t0 + L.span - s) * pps) + 'px';
+      ghost.textContent = (c.allDay ? '整天' : C.timeStr(s, ws) + '–' + C.timeStr(s + dur, ws)) + '　' + c.label;
+    });
+    lane.addEventListener('pointerleave', clearGhost);
+
+    // 按住拖曳：一般模式＝新增一段時間；刪除模式＝選取這段時間裡的安排
     let drag = null;
     lane.addEventListener('pointerdown', e => {
-      if (e.pointerType !== 'mouse' || e.button !== 0 || e.target.closest('.blk')) return;
-      const y = e.clientY - lane.getBoundingClientRect().top;
-      drag = { y0: y, a: t0 + Math.floor((tAt(y) - t0) / L.snap) * L.snap, sel: null, s: 0, e: 0 };
-      try { lane.setPointerCapture(e.pointerId); } catch (x) { /* ignore */ }
+      drag = null;
+      if (e.pointerType !== 'mouse' || e.button !== 0 || S.mode === 'paste') return;
+      if (!S.mode && e.target.closest('.blk')) return;
+      const y = yOf(e);
+      drag = { y0: y, a: t0 + Math.floor((tAt(y) - t0) / L.snap) * L.snap, sel: null, s: 0, e: 0, id: e.pointerId };
     });
     lane.addEventListener('pointermove', e => {
       if (!drag) return;
-      const y = e.clientY - lane.getBoundingClientRect().top;
+      const y = yOf(e);
       if (!drag.sel && Math.abs(y - drag.y0) < 6) return;
+      if (!drag.sel) {
+        try { lane.setPointerCapture(drag.id); } catch (x) { /* ignore */ }
+        drag.sel = h('div', { class: 'sel' + (S.mode === 'delete' ? ' sel--del' : '') }, h('span'));
+        lane.append(drag.sel);
+      }
       const c = tAt(y);
       let s, en;
       if (c >= drag.a) { s = drag.a; en = Math.max(drag.a + L.snap, t0 + Math.ceil((c - t0) / L.snap) * L.snap); }
       else { s = t0 + Math.floor((c - t0) / L.snap) * L.snap; en = drag.a + L.snap; }
       en = Math.min(en, t0 + L.span);
       drag.s = s; drag.e = en;
-      if (!drag.sel) { drag.sel = h('div', { class: 'sel' }, h('span')); lane.append(drag.sel); }
       drag.sel.style.top = ((s - t0) * pps) + 'px';
       drag.sel.style.height = Math.max(4, (en - s) * pps) + 'px';
       const ws = L.unit < MIN;
       drag.sel.firstChild.textContent = C.timeStr(s, ws) + '–' + C.timeStr(en, ws);
     });
     lane.addEventListener('pointerup', () => {
-      if (!drag) return;
       const d = drag;
       drag = null;
-      if (!d.sel) return;
+      if (!d || !d.sel) return;
       d.sel.remove();
       S.dragJustEnded = true;
       setTimeout(() => { S.dragJustEnded = false; }, 350);
-      setTimeout(() => openEditor({ preset: { s: d.s, e: d.e } }), 0);
+      if (S.mode === 'delete') {
+        const hits = C.expand(S.data.events, d.s, d.e).filter(o => !o.ev.allDay);
+        if (!hits.length) { toast('這段時間沒有安排'); return; }
+        hits.forEach(o => S.sel.set(o.key, o));
+        renderView();
+      } else setTimeout(() => openEditor({ preset: { s: d.s, e: d.e } }), 0);
     });
     lane.addEventListener('pointercancel', () => { if (drag && drag.sel) drag.sel.remove(); drag = null; });
+  }
+
+  // ----- 選取刪除、複製貼上 -----
+  function setMode(mode) {
+    S.mode = S.owner ? mode : null;
+    S.sel.clear();
+    if (S.data) renderView();
+  }
+  function toggleSel(list) {
+    if (!list.length) { toast('這裡沒有安排可以選'); return; }
+    const all = list.every(o => S.sel.has(o.key));
+    list.forEach(o => { if (all) S.sel.delete(o.key); else S.sel.set(o.key, o); });
+    renderView();
+  }
+  function occsOfDays(days) {
+    const seen = new Map();
+    days.forEach(d => C.expand(S.data.events, d * DAY, d * DAY + DAY).forEach(o => seen.set(o.key, o)));
+    return [...seen.values()];
+  }
+  function pasteAt(start) {
+    const c = S.clip;
+    if (!c) return;
+    const ev = { id: C.newId(), title: c.title, cat: c.cat, allDay: c.allDay };
+    if (c.note) ev.note = c.note;
+    if (c.allDay) { const s = C.startOfDay(start); C.setSpan(ev, s, s + c.days * DAY); }
+    else C.setSpan(ev, start, start + c.dur);
+    const sp = C.span(ev);
+    commit([{ t: 'put', ev }], '已貼上到 ' + rangeText({ ev, s: sp.s, e: sp.e }), { undo: true });
+  }
+  function pasteOnDay(d) {
+    if (!S.clip) return;
+    pasteAt(S.clip.allDay ? d * DAY : d * DAY + S.clip.tod);
+  }
+  function modeBanner(isMonth) {
+    if (!S.owner || !S.mode) return null;
+    const fine = finePointer();
+    if (S.mode === 'delete') {
+      const n = S.sel.size;
+      const tip = isMonth
+        ? '點日期，選那天的全部安排' + (fine ? '；按住滑鼠拖曳，可以一次選好幾天' : '')
+        : '點安排來選取' + (fine ? '；按住滑鼠拖曳，可以選一段時間裡的全部安排' : '');
+      return h('div', { class: 'mode mode--del' },
+        h('p', { class: 'mode__txt' }, h('b', null, '刪除模式'), tip + '。換到別天也能繼續選。'),
+        h('div', { class: 'mode__act' },
+          h('span', { class: 'mode__n' }, '已選 ' + n + ' 個'),
+          h('button', { type: 'button', class: 'btn btn--small btn--danger btn--solid', disabled: !n, onclick: confirmDeleteSel }, '刪除'),
+          h('button', { type: 'button', class: 'btn btn--small', onclick: () => setMode(null) }, '取消')));
+    }
+    const c = S.clip;
+    const len = c.allDay ? c.days + ' 天' : '長度 ' + C.fmtDuration(c.dur, true);
+    const tip = isMonth
+      ? '點日期就貼到那天' + (c.allDay ? '' : '（時間一樣是 ' + C.timeStr(c.tod, C.hasSec(c.tod)) + '）')
+      : (c.allDay ? '點時間軸就貼到這一天' : '點時間軸上的時間就貼到那裡');
+    return h('div', { class: 'mode mode--paste' },
+      h('p', { class: 'mode__txt' }, h('b', null, '貼上模式'), '「' + c.label + '」，' + len + '。' + tip + '，可以連續貼好幾次。'),
+      h('div', { class: 'mode__act' }, h('button', { type: 'button', class: 'btn btn--small', onclick: () => setMode(null) }, '完成')));
+  }
+  function confirmDeleteSel() {
+    const items = [...S.sel.values()].sort((a, b) => a.s - b.s);
+    if (!items.length) return;
+    const btn = h('button', { type: 'submit', class: 'btn btn--danger btn--solid' });
+    const rows = items.map(o => {
+      const cat = catOf(o.ev.cat);
+      const cb = h('input', { type: 'checkbox', checked: true });
+      return { o, cb, el: h('label', { class: 'delrow' }, cb,
+        h('span', { class: 'delrow__bar', style: { '--c': cat.color } }),
+        h('span', { class: 'delrow__t' }, h('b', null, (cat.icon ? cat.icon + ' ' : '') + labelOf(o.ev)),
+          h('small', null, rangeText(o) + (o.ev.repeat ? '（重複的安排，只刪這一天）' : '')))) };
+    });
+    const upd = () => { const n = rows.filter(r => r.cb.checked).length; btn.textContent = '刪除勾選的 ' + n + ' 個'; btn.disabled = !n; };
+    rows.forEach(r => r.cb.addEventListener('change', upd));
+    upd();
+    showDialog({
+      title: '刪除這些安排？', sub: '取消勾選的會保留下來。',
+      body: h('div', { class: 'dellist' }, rows.map(r => r.el)),
+      foot: [h('span', { class: 'bar__spacer' }), h('button', { type: 'button', class: 'btn btn--ghost', onclick: closeDialog }, '取消'), btn],
+      onSubmit: () => {
+        const chosen = rows.filter(r => r.cb.checked).map(r => r.o);
+        if (!chosen.length) return;
+        closeDialog();
+        const ops = C.planDeleteMany(S.data.events, chosen.map(o => ({ id: o.ev.id, date: o.date })));
+        S.mode = null; S.sel.clear();
+        commit(ops, '已刪除 ' + chosen.length + ' 個安排', { undo: true });
+      }
+    });
+  }
+  function bindMonth(grid) {
+    grid.addEventListener('dragstart', e => { if (S.mode) e.preventDefault(); });
+    grid.addEventListener('click', e => {
+      if (!S.mode) return;
+      const cell = e.target.closest('.mc');
+      e.preventDefault();
+      if (S.monthDragJust) { S.monthDragJust = false; return; }
+      if (!cell) return;
+      const d = Number(cell.dataset.day);
+      if (S.mode === 'delete') toggleSel(occsOfDays([d]));
+      else if (S.mode === 'paste') pasteOnDay(d);
+    });
+    let md = null;
+    const paint = () => grid.querySelectorAll('.mc').forEach(c => {
+      const d = Number(c.dataset.day);
+      c.classList.toggle('is-range', !!md && md.moved && d >= Math.min(md.a, md.b) && d <= Math.max(md.a, md.b));
+    });
+    grid.addEventListener('pointerdown', e => {
+      md = null;
+      if (S.mode !== 'delete' || e.pointerType !== 'mouse' || e.button !== 0) return;
+      const cell = e.target.closest('.mc');
+      if (cell) md = { a: Number(cell.dataset.day), b: Number(cell.dataset.day), moved: false, id: e.pointerId };
+    });
+    grid.addEventListener('pointermove', e => {
+      if (!md) return;
+      const el = document.elementFromPoint(e.clientX, e.clientY), cell = el && el.closest('.mc');
+      if (!cell) return;
+      const d = Number(cell.dataset.day);
+      if (d === md.b) return;
+      if (!md.moved) { try { grid.setPointerCapture(md.id); } catch (x) { /* ignore */ } }
+      md.b = d; md.moved = true;
+      paint();
+    });
+    grid.addEventListener('pointerup', () => {
+      const r = md;
+      md = null;
+      if (!r || !r.moved) return;
+      paint();
+      S.monthDragJust = true;
+      setTimeout(() => { S.monthDragJust = false; }, 350);
+      const days = [];
+      for (let d = Math.min(r.a, r.b); d <= Math.max(r.a, r.b); d++) days.push(d);
+      const list = occsOfDays(days);
+      if (!list.length) { toast('選到的日子沒有安排'); return; }
+      list.forEach(o => S.sel.set(o.key, o));
+      renderView();
+    });
   }
 
   function autoScroll(level) {
@@ -955,6 +1155,7 @@
 
   // ----- 管理者：新增／編輯 -----
   function openEditor(opt) {
+    if (S.mode) setMode(null);
     const occ = opt.occ || null, ev = occ ? occ.ev : null, isNew = !ev, pr = opt.preset || {};
     const cats = S.data.categories;
     const init = ev
@@ -1191,16 +1392,21 @@
       }
       if (!scope) return;
       closeDialog();
-      commit(C.planDelete(ev, occ, scope), '已刪除');
+      commit(C.planDelete(ev, occ, scope), '已刪除', { undo: true });
     }
 
     function copy() {
       const t = readTimes(), picked = catBox.querySelector('input:checked');
-      openEditor({ preset: {
-        s: isNaN(t.s) ? occ.s : t.s, e: isNaN(t.e) ? occ.e : t.e, allDay: t.allDay,
-        title: f.title.value.trim(), cat: picked ? picked.value : init.cat, note: f.note.value
-      } });
-      toast('已複製一份，改好日期再按儲存');
+      const s = isNaN(t.s) ? occ.s : t.s, e = isNaN(t.e) || t.e <= s ? occ.e : t.e;
+      S.clip = {
+        title: f.title.value.trim(), cat: picked ? picked.value : init.cat, allDay: t.allDay, note: f.note.value.trim(),
+        dur: e - s, days: Math.max(1, Math.round((e - s) / DAY)), tod: s - C.startOfDay(s)
+      };
+      S.clip.label = S.clip.title || catOf(S.clip.cat).name;
+      closeDialog();
+      S.mode = 'paste'; S.sel.clear();
+      renderView();
+      toast('已複製「' + S.clip.label + '」，點日期或時間就能貼上');
     }
 
     const body = [
@@ -1216,7 +1422,7 @@
     ];
     const foot = [
       !isNew ? h('button', { type: 'button', class: 'btn btn--danger', onclick: del }, '刪除') : null,
-      !isNew ? h('button', { type: 'button', class: 'btn', onclick: copy }, '複製一份') : null,
+      !isNew ? h('button', { type: 'button', class: 'btn', onclick: copy }, '複製') : null,
       h('span', { class: 'bar__spacer' }),
       h('button', { type: 'button', class: 'btn btn--ghost', onclick: closeDialog }, '取消'),
       h('button', { type: 'submit', class: 'btn btn--primary' }, '儲存')
@@ -1404,6 +1610,7 @@
     const tag = ((e.target && e.target.tagName) || '').toLowerCase();
     if (tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable)) return;
     const nav = k => $('#bar a[data-nav=' + k + ']');
+    if (e.key === 'Escape' && S.mode) { e.preventDefault(); setMode(null); return; }
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
       const a = nav(e.key === 'ArrowLeft' ? 'prev' : 'next');
       if (a) { e.preventDefault(); go(a.getAttribute('href')); }
