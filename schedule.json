@@ -1,14 +1,14 @@
 {
  "version": 1,
- "rev": 149,
- "updatedAt": "2026-11-29T16:36:38+08:00",
+ "rev": 150,
+ "updatedAt": "2026-11-29T16:47:41+08:00",
  "meta": {"title":"","notice":"","timeZone":"Asia/Taipei","weekStart":0},
  "categories": [
   {"id":"free","name":"可預約","icon":"🟢","color":"#1FA463","bookable":true},
   {"id":"booked","name":"已有約","icon":"📌","color":"#E08A1E","bookable":false},
   {"id":"game","name":"遊戲中","icon":"🎮","color":"#7C4DDB","bookable":false},
   {"id":"busy","name":"忙碌","icon":"⛔","color":"#D9434B","bookable":false},
-  {"id":"work","name":"上班／上課","icon":"💼","color":"#2F6FD6","bookable":false},
+  {"id":"work","name":"上班","icon":"💼","color":"#2F6FD6","bookable":false},
   {"id":"rest","name":"休息","icon":"😴","color":"#6B7A90","bookable":false},
   {"id":"other","name":"其他","icon":"✨","color":"#138D8A","bookable":false}
  ],
