@@ -1,7 +1,7 @@
 {
  "version": 1,
- "rev": 127,
- "updatedAt": "2026-11-29T16:34:41+08:00",
+ "rev": 128,
+ "updatedAt": "2026-11-29T16:34:42+08:00",
  "meta": {"title":"","notice":"","timeZone":"Asia/Taipei","weekStart":0},
  "categories": [
   {"id":"free","name":"可預約","icon":"🟢","color":"#1FA463","bookable":true},
@@ -77,6 +77,7 @@
   {"id":"emx1l1iey9hegb","title":"起床/通勤","cat":"other","allDay":false,"start":"2026-12-28T07:15:00","end":"2026-12-28T07:54:00"},
   {"id":"emx1l2gi2bsbhe","title":"上班","cat":"work","allDay":false,"start":"2026-12-28T08:00:00","end":"2026-12-28T17:00:00"},
   {"id":"emx1l1ni2j6y82","title":"起床/通勤","cat":"other","allDay":false,"start":"2026-12-29T07:15:00","end":"2026-12-29T07:54:00"},
+  {"id":"emx1l2hu2zosk2","title":"上班","cat":"work","allDay":false,"start":"2026-12-29T08:00:00","end":"2026-12-29T17:00:00"},
   {"id":"emx1l1sk2tv4rs","title":"起床/通勤","cat":"other","allDay":false,"start":"2026-12-30T07:15:00","end":"2026-12-30T07:54:00"},
   {"id":"emx1l284iqn42g","title":"起床/通勤","cat":"other","allDay":false,"start":"2026-12-31T07:15:00","end":"2026-12-31T07:54:00"}
  ]
