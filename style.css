@@ -219,6 +219,7 @@ a { color: var(--accent); }
 .mc:nth-child(7n) { border-right: 0; }
 .wk--last .mc { border-bottom: 0; }
 .mc:hover { background: var(--surface-2); }
+.mc > * { flex-shrink: 0; }
 .mc__top { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
 .mc__num { width: 27px; height: 27px; border-radius: 50%; display: grid; place-items: center; font-family: var(--font-num); font-variant-numeric: tabular-nums; font-size: 17px; font-weight: 600; line-height: 1; }
 .mc.is-sun .mc__num { color: var(--sun); }
@@ -448,11 +449,32 @@ select.inp { padding-right: 6px; }
 
 /* ----- 頁尾、提示 ----- */
 .foot {
-  max-width: 1320px; margin: 0 auto; padding: 8px 16px 36px;
+  padding: 4px 0 20px;
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px;
   color: var(--muted); font-size: 13px;
 }
-@media (min-width: 1000px) { .foot { padding: 4px 28px 40px; } }
+
+/* ----- 電腦：整頁不捲動，左右兩欄各自在裡面捲 ----- */
+@media (min-width: 1000px) and (min-height: 600px) {
+  html, body { height: 100%; overflow: hidden; }
+  .layout {
+    height: calc(100vh - var(--top-h));
+    height: calc(100dvh - var(--top-h));
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas: "side main" "side2 main" "foot main";
+    align-items: stretch;
+  }
+  .side2 { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: 6px; align-content: start; }
+  .foot { grid-area: foot; padding: 0; gap: 4px 14px; }
+  .main, .main.is-tl { position: static; display: flex; flex-direction: column; min-height: 0; }
+  .bar, .main.is-tl .bar { position: static; flex: none; }
+  .view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .view > .hint, .view > .band { flex: none; }
+  .tl-scroll { flex: 1; min-height: 0; }
+  .month { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; }
+  .month .wk { flex: none; }
+  .month .wk + .wk { flex: 1 0 auto; }   /* 有空間就撐滿，不夠就在月曆框裡捲動，不會擠壓內容 */
+}
 .linkbtn { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .toast {
   position: fixed; left: 50%; bottom: max(22px, env(safe-area-inset-bottom)); z-index: 200;

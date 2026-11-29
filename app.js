@@ -453,9 +453,11 @@
   const isDesktop = () => window.matchMedia('(min-width: 1000px)').matches;
   const topBarH = () => (document.documentElement.classList.contains('no-top') || !$('.top') ? 0 : $('.top').offsetHeight);
   // 時間軸的框剛好填滿畫面剩下的高度
+  const appLayout = () => window.matchMedia('(min-width: 1000px) and (min-height: 600px)').matches;
   function fitTimeline() {
     const box = $('.tl-scroll');
     if (!box) return;
+    if (appLayout()) { box.style.height = ''; return; }   // 電腦版由版面自動撐滿
     const above = box.getBoundingClientRect().top - $('#main').getBoundingClientRect().top;
     const h = window.innerHeight - topBarH() - (isDesktop() ? 22 : 8) - above - (isDesktop() ? 22 : 10);
     box.style.height = Math.max(280, Math.round(h)) + 'px';
