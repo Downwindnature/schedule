@@ -32,7 +32,7 @@
 
 - 能不能寫入是由 GitHub 把關：只有拿著你權杖的人能改 repo 裡的檔案，網站本身不存任何密碼。
 - 權杖只存在你自己裝置的瀏覽器裡，權限只限這個 repo 的檔案內容。
-- 權杖預設 366 天到期（建立時可以改成 No expiration）。過期或想作廢時，到 GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens 刪掉舊的，再建一組新的。
+- 權杖最長 365 天就會到期，到期後網站會請你重新登入，再建一組新的就好。想提早作廢時，到 GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens 刪掉舊的，再建一組新的。
 - **時程表的所有內容（包含備註）都是公開的**，不要寫私人資訊。
 
 ## 檔案

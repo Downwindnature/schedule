@@ -26,7 +26,7 @@
     { id: 'rest',   name: '休息',      icon: '😴', color: '#6B7A90', bookable: false },
     { id: 'other',  name: '其他',      icon: '✨', color: '#138D8A', bookable: false }
   ];
-  var DEFAULT_META = { title: '我的時程表', notice: '', timeZone: 'Asia/Taipei', weekStart: 0 };
+  var DEFAULT_META = { title: '', notice: '', timeZone: 'Asia/Taipei', weekStart: 0 };
 
   // ---------- 小工具 ----------
   function pad(n, w) { return String(n).padStart(w || 2, '0'); }
@@ -275,7 +275,7 @@
     var d = raw && typeof raw === 'object' ? raw : {};
     var meta = Object.assign({}, DEFAULT_META, defaults && defaults.meta,
       d.meta && typeof d.meta === 'object' ? d.meta : {});
-    meta.title = String(meta.title || DEFAULT_META.title).slice(0, 60);
+    meta.title = String(meta.title == null ? '' : meta.title).slice(0, 60);
     meta.notice = String(meta.notice || '').slice(0, 1000);
     if (!validTimeZone(meta.timeZone)) meta.timeZone = DEFAULT_META.timeZone;
     meta.weekStart = Number(meta.weekStart) === 1 ? 1 : 0;

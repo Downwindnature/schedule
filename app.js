@@ -243,7 +243,7 @@
     return { data, sha: j.sha || null };
   }
 
-  const defaults = () => ({ meta: { title: CFG.owner ? CFG.owner + ' 的時程表' : '我的時程表' } });
+  const defaults = () => ({});
 
   async function refresh(manual) {
     const seq = ++S.fetchSeq, ver = S.dataVersion;
@@ -422,12 +422,14 @@
   function render(routeChanged) {
     if (routeChanged) S.needScroll = true;
     document.body.classList.toggle('is-owner', S.owner);
+    // 沒有標題時，訪客看不到最上面那一條；管理者登入時才出現（放編輯工具）
+    document.documentElement.classList.toggle('no-top', !(S.owner || (S.data && S.data.meta.title)));
     renderTop();
     renderFoot();
     if (!S.data) { renderLoading(); return; }
     const meta = S.data.meta;
     $('#siteTitle').textContent = meta.title;
-    document.title = meta.title;
+    document.title = meta.title || '時程表';
     S.today = C.dayOf(now());
     renderSide();
     renderNotice();
@@ -1216,7 +1218,7 @@
     if (!REPO) { toast('找不到 GitHub repo 設定（config.js）', true); return; }
     const stamp = C.dateStr(now()).replace(/-/g, '');
     const tokenUrl = 'https://github.com/settings/personal-access-tokens/new?' + new URLSearchParams({
-      name: 'schedule-editor-' + stamp, description: '編輯 ' + REPO + ' 時程表用', target_name: CFG.owner, expires_in: '366', contents: 'write'
+      name: 'schedule-editor-' + stamp, description: '編輯 ' + REPO + ' 時程表用', target_name: CFG.owner, expires_in: '365', contents: 'write'
     }).toString();
     const inp = h('input', { class: 'inp', id: 'f-token', type: 'password', autocomplete: 'off', spellcheck: 'false', placeholder: 'github_pat_…' });
     const remember = h('input', { type: 'checkbox', checked: true });
@@ -1251,7 +1253,7 @@
     const m = S.data.meta;
     const f = {};
     f.title = h('input', { class: 'inp', id: 's-title', maxlength: 60, value: m.title });
-    f.notice = h('textarea', { class: 'inp', id: 's-notice', rows: 3, maxlength: 1000, value: m.notice, placeholder: '例如：想約我先看綠色的時段，再到 Discord 私訊我' });
+    f.notice = h('textarea', { class: 'inp', id: 's-notice', rows: 3, maxlength: 1000, value: m.notice, placeholder: '例如：綠色的時段都可以直接找我（留空就不顯示）' });
     f.week = h('select', { class: 'inp', id: 's-week' }, h('option', { value: '0' }, '星期日'), h('option', { value: '1' }, '星期一'));
     f.week.value = String(m.weekStart);
     f.tz = h('input', { class: 'inp', id: 's-tz', value: m.timeZone, list: 's-tzlist', autocomplete: 'off', spellcheck: 'false' });
@@ -1302,7 +1304,7 @@
     });
     const err = h('p', { class: 'err', role: 'alert' });
     const body = [
-      h('div', { class: 'field' }, h('label', { class: 'lbl', for: 's-title' }, '網站標題'), f.title),
+      h('div', { class: 'field' }, h('label', { class: 'lbl', for: 's-title' }, '網站標題（留空就不顯示）'), f.title),
       h('div', { class: 'field' }, h('label', { class: 'lbl', for: 's-notice' }, '給大家看的說明（顯示在現在狀態下面）'), f.notice),
       h('div', { class: 'row' },
         h('div', { class: 'field', style: { flex: '1 1 140px' } }, h('label', { class: 'lbl', for: 's-week' }, '月曆一週從哪天開始'), f.week),
@@ -1340,7 +1342,7 @@
         if (!C.validTimeZone(zone)) { err.textContent = '時區名稱不正確，例如 Asia/Taipei。'; return; }
         const cats = rows.map(c => ({ id: c.id, name: String(c.name || '').trim(), icon: String(c.icon || '').trim(), color: c.color, bookable: !!c.bookable }));
         if (cats.some(c => !c.name)) { err.textContent = '每個類別都要有名稱。'; return; }
-        const meta = { title: f.title.value.trim() || '我的時程表', notice: f.notice.value.trim(), timeZone: zone, weekStart: Number(f.week.value) === 1 ? 1 : 0 };
+        const meta = { title: f.title.value.trim(), notice: f.notice.value.trim(), timeZone: zone, weekStart: Number(f.week.value) === 1 ? 1 : 0 };
         const ops = [];
         if (JSON.stringify(meta) !== JSON.stringify({ title: m.title, notice: m.notice, timeZone: m.timeZone, weekStart: m.weekStart })) ops.push({ t: 'meta', meta });
         if (JSON.stringify(cats) !== JSON.stringify(S.data.categories)) ops.push({ t: 'cats', cats });

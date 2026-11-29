@@ -1,8 +1,8 @@
 {
  "version": 1,
- "rev": 0,
- "updatedAt": "",
- "meta": {"title":"DownwindNature 的時程表","notice":"想約我之前先看這裡！🟢「可預約」的時段都可以直接找我，其他時段我可能沒空喔。","timeZone":"Asia/Taipei","weekStart":0},
+ "rev": 1,
+ "updatedAt": "2026-11-29T15:00:00+08:00",
+ "meta": {"title":"","notice":"","timeZone":"Asia/Taipei","weekStart":0},
  "categories": [
   {"id":"free","name":"可預約","icon":"🟢","color":"#1FA463","bookable":true},
   {"id":"booked","name":"已有約","icon":"📌","color":"#E08A1E","bookable":false},
