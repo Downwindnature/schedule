@@ -1,7 +1,7 @@
 {
  "version": 1,
- "rev": 35,
- "updatedAt": "2026-11-29T16:11:52+08:00",
+ "rev": 36,
+ "updatedAt": "2026-11-29T16:12:13+08:00",
  "meta": {"title":"","notice":"","timeZone":"Asia/Taipei","weekStart":0},
  "categories": [
   {"id":"free","name":"可預約","icon":"🟢","color":"#1FA463","bookable":true},
@@ -22,6 +22,6 @@
   {"id":"emx1jh8472fqd4","title":"狂想之息1V1練習等待","cat":"other","allDay":false,"start":"2026-11-30T00:00:00","end":"2026-11-30T01:00:00","repeat":{"freq":"daily","interval":1}},
   {"id":"emx1jiqfj88yl1","title":"睡覺","cat":"rest","allDay":false,"start":"2026-11-30T01:00:00","end":"2026-11-30T07:21:00","repeat":{"freq":"daily","interval":1},"ex":["2026-12-04","2026-12-05","2026-12-06"]},
   {"id":"emx1k7pdaviy19","title":"空閒（接受預約，這時間在剪思路影片）","cat":"other","allDay":false,"start":"2026-11-30T18:30:00","end":"2026-11-30T22:00:00","repeat":{"freq":"daily","interval":1}},
-  {"id":"emx1k8pf5bkya8","title":"空閒（接受預約，這時間在剪思路影片）","cat":"other","allDay":false,"start":"2026-11-30T22:00:00","end":"2026-12-01T00:00:00"}
+  {"id":"emx1k8pf5bkya8","title":"空閒（接受預約，這時間在剪思路影片）","cat":"other","allDay":false,"start":"2026-11-30T22:00:00","end":"2026-12-01T00:00:00","repeat":{"freq":"daily","interval":1}}
  ]
 }
