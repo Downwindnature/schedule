@@ -307,7 +307,10 @@ a { color: var(--accent); }
   .main.is-tl { position: sticky; top: calc(var(--top-h) + 22px); }
   .main.is-tl .bar { position: static; }
 }
-@media (max-width: 999px) { .bar { position: static; } }
+@media (max-width: 999px) {
+  .bar { position: static; }
+  .main.is-tl ~ .side2 { display: none; }   /* 手機看時間軸時，下面的清單先收起來，網頁就不會拉很長 */
+}
 .tl__gutter { border-right: 1px solid var(--line-2); }
 .tl__lab {
   display: block; height: var(--rowh); padding: 2px 8px 0 0; text-align: right;
