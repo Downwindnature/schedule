@@ -439,8 +439,26 @@
   }
   function renderView() {
     const r = parseRoute();
+    const key = location.hash || '#';
+    const old = $('.tl-scroll');
+    const keepTop = old && S.viewKey === key ? old.scrollTop : null;   // 自動更新時不要跳回最上面
     if (r.level === 'month') renderMonth(r.y, r.mo); else renderTimeline(r.level, r.t0);
+    S.viewKey = key;
+    $('#main').classList.toggle('is-tl', r.level !== 'month');
+    fitTimeline();
+    const box = $('.tl-scroll');
+    if (box && keepTop != null) box.scrollTop = keepTop;
     return r.level;
+  }
+  const isDesktop = () => window.matchMedia('(min-width: 1000px)').matches;
+  const topBarH = () => (document.documentElement.classList.contains('no-top') || !$('.top') ? 0 : $('.top').offsetHeight);
+  // 時間軸的框剛好填滿畫面剩下的高度
+  function fitTimeline() {
+    const box = $('.tl-scroll');
+    if (!box) return;
+    const above = box.getBoundingClientRect().top - $('#main').getBoundingClientRect().top;
+    const h = window.innerHeight - topBarH() - (isDesktop() ? 22 : 8) - above - (isDesktop() ? 22 : 10);
+    box.style.height = Math.max(280, Math.round(h)) + 'px';
   }
   function renderLoading() {
     $('#bar').textContent = '';
@@ -797,7 +815,7 @@
     S.tl = { level, t0, t1, pps, line };
     S.firstTarget = timed.length ? timed[0].s : null;
     tl.append(gutter, lane);
-    view.append(tl);
+    view.append(h('div', { class: 'tl-scroll' }, tl));   // 只有這個框上下滑，整個網頁不用跟著捲
     bindLane(lane, L, t0, pps);
   }
 
@@ -849,19 +867,18 @@
   }
 
   function autoScroll(level) {
-    if (level === 'month' || !S.tl) { window.scrollTo(0, 0); return; }
-    const lane = $('.tl__lane');
-    if (!lane) return;
+    const box = $('.tl-scroll');
+    if (level === 'month' || !S.tl || !box) { window.scrollTo(0, 0); return; }
+    // 電腦：整頁回到最上面；手機：讓工具列貼齊畫面頂端，下面整個都是時間軸
+    if (isDesktop()) window.scrollTo(0, 0);
+    else window.scrollTo(0, Math.max(0, $('#main').getBoundingClientRect().top + window.scrollY - topBarH() - 8));
+    fitTimeline();
     const { t0, t1, pps } = S.tl, nowT = now(), span = t1 - t0;
     let target;
     if (nowT >= t0 && nowT < t1) target = nowT - span / 16;
     else if (S.firstTarget != null && S.firstTarget > t0) target = S.firstTarget - span / 48;
-    else target = level === 'day' && S.firstTarget == null && !$('.band .chip') ? t0 + 8 * HOUR : t0;
-    const barSticky = $('#bar') && getComputedStyle($('#bar')).position === 'sticky';
-    const off = ($('.top') ? $('.top').offsetHeight : 0) + (barSticky ? $('#bar').offsetHeight : 0) + 8;
-    const nearTop = (target - t0) * pps < (window.innerHeight - off) * 0.5;
-    const base = target <= t0 || (level !== 'day' && nearTop) ? $('#view').getBoundingClientRect().top : lane.getBoundingClientRect().top + (target - t0) * pps;
-    window.scrollTo(0, Math.max(0, base + window.scrollY - off));
+    else target = level === 'day' && S.firstTarget == null ? t0 + 8 * HOUR : t0;
+    box.scrollTop = Math.max(0, Math.round((target - t0) * pps));
   }
 
   // ================= 對話框 =================
@@ -1216,7 +1233,7 @@
   // ----- 管理者：登入 -----
   function openLogin(msg) {
     if (!REPO) { toast('找不到 GitHub repo 設定（config.js）', true); return; }
-    const stamp = C.dateStr(now()).replace(/-/g, '');
+    const stamp = C.dateStr(now()).replace(/-/g, '') + '-' + C.timeStr(now()).replace(':', '');
     const tokenUrl = 'https://github.com/settings/personal-access-tokens/new?' + new URLSearchParams({
       name: 'schedule-editor-' + stamp, description: '編輯 ' + REPO + ' 時程表用', target_name: CFG.owner, expires_in: '365', contents: 'write'
     }).toString();
@@ -1418,6 +1435,8 @@
     }
     $('#dlgAsk').dataset.dismiss = '1';
     window.addEventListener('hashchange', () => render(true));
+    let fitRaf = 0;
+    window.addEventListener('resize', () => { cancelAnimationFrame(fitRaf); fitRaf = requestAnimationFrame(fitTimeline); });
     document.addEventListener('keydown', onKey);
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') { if (Date.now() - S.loadedAt > 30000 && !S.saving) refresh(); }
