@@ -1,7 +1,7 @@
 {
  "version": 1,
- "rev": 145,
- "updatedAt": "2026-11-29T16:36:25+08:00",
+ "rev": 146,
+ "updatedAt": "2026-11-29T16:36:27+08:00",
  "meta": {"title":"","notice":"","timeZone":"Asia/Taipei","weekStart":0},
  "categories": [
   {"id":"free","name":"可預約","icon":"🟢","color":"#1FA463","bookable":true},
@@ -87,6 +87,7 @@
   {"id":"emx1l3thmujd1k","title":"幫別人打三場排位","cat":"other","allDay":false,"start":"2026-12-29T18:00:00","end":"2026-12-29T18:30:00"},
   {"id":"emx1l48l6xumd8","title":"空閒（接受預約，這時間在剪思路影片）","cat":"other","allDay":false,"start":"2026-12-29T18:30:00","end":"2026-12-29T22:00:00"},
   {"id":"emx1l4p22674wn","title":"空閒（接受預約，這時間在剪思路影片）","cat":"other","allDay":false,"start":"2026-12-29T21:45:00","end":"2026-12-29T23:45:00"},
+  {"id":"emx1l4q96zm4ab","title":"空閒（接受預約，這時間在剪思路影片）","cat":"other","allDay":false,"start":"2026-12-29T22:00:00","end":"2026-12-30T00:00:00"},
   {"id":"emx1l1sk2tv4rs","title":"起床/通勤","cat":"other","allDay":false,"start":"2026-12-30T07:15:00","end":"2026-12-30T07:54:00"},
   {"id":"emx1l2j82rp3vz","title":"上班","cat":"work","allDay":false,"start":"2026-12-30T08:00:00","end":"2026-12-30T17:00:00"},
   {"id":"emx1l2y6irdc3d","title":"通勤","cat":"other","allDay":false,"start":"2026-12-30T17:00:00","end":"2026-12-30T18:00:00"},
