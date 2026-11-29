@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>時程表</title>
+<meta name="description" content="每天、每小時在做什麼，哪些時段可以約，打開就知道。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="DownwindNature 的時程表">
+<meta property="og:description" content="想約我之前先看這裡：每天每小時的安排，以及可以預約的時段。">
+<meta name="theme-color" content="#EEF1F6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131A2A" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='5' y='9' width='54' height='50' rx='12' fill='%232D5BE3'/%3E%3Crect x='5' y='9' width='54' height='15' rx='7.5' fill='%231C3C9E'/%3E%3Ccircle cx='23' cy='41' r='8' fill='%231FA463'/%3E%3Crect x='36' y='35' width='15' height='4' rx='2' fill='%23fff'/%3E%3Crect x='36' y='43' width='10' height='4' rx='2' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/barlow-condensed-600.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#view">跳到行事曆</a>
+
+<header class="top">
+  <h1 class="top__title" id="siteTitle">時程表</h1>
+  <div class="top__tools" id="topTools"></div>
+</header>
+
+<div class="layout">
+  <aside class="side" aria-label="現在的狀態">
+    <section class="now" id="now" aria-live="polite">
+      <div class="now__status"><span class="dot" aria-hidden="true"></span>載入中…</div>
+    </section>
+    <section class="notice" id="notice" hidden></section>
+  </aside>
+
+  <main class="main" id="main">
+    <div class="bar" id="bar"></div>
+    <div class="view" id="view" tabindex="-1">
+      <p class="state">正在載入時程…</p>
+    </div>
+  </main>
+
+  <aside class="side2" aria-label="接下來的安排">
+    <section class="upcoming" id="upcoming"></section>
+    <section class="legend" id="legend"></section>
+  </aside>
+</div>
+
+<footer class="foot" id="foot"></footer>
+
+<dialog class="dlg" id="dlg"></dialog>
+<dialog class="dlg dlg--ask" id="dlgAsk"></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<noscript><p class="state">這個頁面需要開啟 JavaScript 才能顯示時程。</p></noscript>
+<script src="config.js"></script>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
